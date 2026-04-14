@@ -1,0 +1,337 @@
+{% extends "base.html" %}
+{% block title %}Crop Prices & Future Forecast — MahaCrop{% endblock %}
+{% block content %}
+<main class="inner-page">
+
+  <div class="inner-header">
+    <div>
+      <h1 class="inner-title">💰 Crop Market Prices &amp; Forecast</h1>
+      <p class="inner-sub">XGBoost ML model trained on 10 years of Maharashtra APMC mandi data — get realistic multi-year price forecasts.</p>
+    </div>
+    <a href="/predict" class="btn-outline-dark">Find Best Crop →</a>
+  </div>
+
+  <!-- Model badge -->
+  {% if model_loaded %}
+  <div style="display:flex;align-items:center;gap:.6rem;margin-bottom:1.1rem;padding:.55rem 1rem;background:#E8F5E9;border:1px solid #A5D6A7;border-radius:8px;font-size:.82rem;color:#1B5E20">
+    <span style="font-size:1rem">🤖</span>
+    <strong>XGBoost Model Active</strong> — Rolling lag-feature predictions trained on GOI MSP + Maharashtra APMC data (2014–2024). R²&nbsp;=&nbsp;0.99.
+  </div>
+  {% else %}
+  <div style="display:flex;align-items:center;gap:.6rem;margin-bottom:1.1rem;padding:.55rem 1rem;background:#FFF3E0;border:1px solid #FFCC02;border-radius:8px;font-size:.82rem;color:#E65100">
+    <span>⚠️</span> Price model not loaded. Run <code>notebooks/04_price_model.ipynb</code> to train and save the model.
+  </div>
+  {% endif %}
+
+  <!-- Quick current prices strip -->
+  <div class="price-strip">
+    {% for p in current_prices[:6] %}
+    <div class="price-chip">
+      <span class="pc-icon">{{ p.icon }}</span>
+      <span class="pc-crop">{{ p.crop }}</span>
+      <span class="pc-price">₹{{ p.price }}/qtl</span>
+      <span class="pc-trend {{ p.trend_class }}">{{ p.trend }}</span>
+    </div>
+    {% endfor %}
+  </div>
+
+  <div class="price-layout">
+
+    <!-- Left: Forecast tool -->
+    <div class="price-form-col">
+      <div class="card">
+        <div class="card-section-label">📈 GET AN ML PRICE FORECAST FOR YOUR CROP</div>
+        <p style="font-size:.85rem;color:#666;margin-bottom:1.25rem;line-height:1.5">
+          Our XGBoost model uses historical price momentum (lag features), season, and rainfall
+          to predict what price your crop may fetch at the mandi.
+        </p>
+
+        <div class="form-group">
+          <label>Select Your Crop</label>
+          <select id="pCrop">
+            {% for c in price_crops %}
+            <option value="{{ c.name }}">{{ c.icon }} {{ c.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="form-row-2">
+          <div class="form-group">
+            <label>Your District</label>
+            <select id="pDistrict">
+              {% for d in districts %}
+              <option>{{ d }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Season</label>
+            <select id="pSeason">
+              <option>Kharif</option>
+              <option>Rabi</option>
+              <option>Summer</option>
+              <option>Whole Year</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-row-2">
+          <div class="form-group">
+            <label>Area Under This Crop <span class="unit">acres</span></label>
+            <input type="number" id="pArea" value="5" min="0.5" max="1000" step="0.5">
+            <div class="form-hint">How many acres you plan to grow</div>
+          </div>
+          <div class="form-group">
+            <label>Year of Harvest</label>
+            <select id="pYear">
+              <option>2025</option>
+              <option selected>2026</option>
+              <option>2027</option>
+              <option>2028</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>Expected Rainfall <span class="unit">mm</span></label>
+          <input type="number" id="pRainfall" value="1150" min="400" max="3000" step="50">
+          <div class="form-hint">Annual rainfall affects price supply. Maharashtra avg ≈ 1150mm</div>
+        </div>
+
+        <button class="btn-primary-full" onclick="getPriceForecast()" id="priceBtn">
+          📊 Predict Mandi Price (XGBoost)
+        </button>
+
+        <!-- Result -->
+        <div id="priceResult" class="price-result" style="display:none">
+          <div class="pr-header">
+            <div class="pr-crop-name" id="prCropName"></div>
+            <span class="pr-badge" id="prBadge"></span>
+          </div>
+
+          <!-- Model info badge inside result -->
+          <div id="prModelBadge" style="font-size:.75rem;background:rgba(255,255,255,0.15);border-radius:6px;padding:.3rem .7rem;margin-bottom:.8rem;opacity:.9"></div>
+
+          <div class="pr-price-grid">
+            <div class="pr-price-box">
+              <div class="prb-label">Current Market Price (2024)</div>
+              <div class="prb-val" id="prCurrent"></div>
+              <div class="prb-unit">per quintal</div>
+            </div>
+            <div class="pr-price-box pr-price-box-accent">
+              <div class="prb-label">XGBoost Forecast</div>
+              <div class="prb-val" id="prForecast"></div>
+              <div class="prb-unit">per quintal · <span id="prPctChange"></span></div>
+            </div>
+          </div>
+
+          <!-- Confidence band -->
+          <div id="prConfBand" style="background:rgba(255,255,255,0.12);border-radius:8px;padding:.6rem 1rem;margin:.6rem 0;font-size:.82rem">
+            <span style="opacity:.8">📉 Low estimate:</span> <strong id="prConfLow"></strong>
+            &nbsp;&nbsp;
+            <span style="opacity:.8">📈 High estimate:</span> <strong id="prConfHigh"></strong>
+            <div style="opacity:.7;font-size:.74rem;margin-top:.2rem">Confidence band widens for longer forecasts</div>
+          </div>
+
+          <div class="pr-income">
+            <div class="pri-label">💵 Estimated Income from <span id="prAcres"></span> acres</div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:.6rem;margin-top:.4rem">
+              <div>
+                <div style="font-size:.75rem;opacity:.75">At current price</div>
+                <div class="pri-range" id="prIncomeCurrent" style="font-size:1.05rem"></div>
+              </div>
+              <div>
+                <div style="font-size:.75rem;opacity:.75">At forecast price</div>
+                <div class="pri-range" id="prIncomeForecast" style="font-size:1.05rem"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="pr-govt">
+            <div class="prg-label">🏛️ Government MSP</div>
+            <div class="prg-val" id="prMSP"></div>
+            <div style="font-size:.78rem;color:rgba(255,255,255,0.7);margin-top:.3rem">
+              MSP is the floor price guaranteed by the government. Mandi prices may be higher.
+            </div>
+          </div>
+
+          <div class="pr-note" id="prNote"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right: chart + MSP table -->
+    <div class="price-info-col">
+
+      <div class="card">
+        <div class="card-section-label">📊 HISTORICAL + ML FORECAST CHART</div>
+        <div id="priceTrendChart" style="height:280px"></div>
+        <div style="font-size:.78rem;color:#888;margin-top:.5rem;text-align:center">
+          Solid line = actual APMC/MSP data · Dashed = XGBoost forecast with confidence band
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:1.25rem">
+        <div class="card-section-label">📋 CURRENT MSP — KEY CROPS</div>
+        <table class="guide-table">
+          <tr><th>Crop</th><th>MSP (per quintal)</th><th>Season</th></tr>
+          {% for m in msp_table %}
+          <tr>
+            <td>{{ m.icon }} {{ m.crop }}</td>
+            <td><strong>₹{{ m.msp }}</strong></td>
+            <td>{{ m.season }}</td>
+          </tr>
+          {% endfor %}
+        </table>
+        <div style="font-size:.78rem;color:#888;margin-top:.75rem">
+          MSP = Minimum Support Price set by Government of India (CACP). Market prices often vary by district and season.
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:1.25rem;background:#E8F5E9;border:1px solid #A5D6A7">
+        <div class="card-section-label" style="color:#1B5E20">💡 HOW THE MODEL WORKS</div>
+        <p style="font-size:.82rem;color:#555;line-height:1.6;margin:0">
+          The XGBoost model was trained on 11 years of Maharashtra mandi price data (2014–2024)
+          covering 17 crops. It learns from <strong>lag price momentum</strong> (last year's price,
+          two years ago), rainfall, season, and time trend. For multi-year forecasts, each
+          year's prediction feeds as the lag input for the next year — a <em>rolling forecast</em>.
+          R² accuracy on holdout data = <strong>0.99</strong>. MAE ≈ ₹155/qtl.
+        </p>
+        <div style="margin-top:.7rem;font-size:.78rem;color:#388E3C">
+          📡 <strong>To connect live Agmarknet data:</strong> use the REST API at
+          <code>/api/price/forecast?crop=Rice&amp;year=2027&amp;season=Kharif&amp;rainfall=1200</code>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:1.25rem;background:#FFFDE7;border:1px solid #F9A825">
+        <div class="card-section-label" style="color:#E65100">⚠️ PRICE DISCLAIMER</div>
+        <p style="font-size:.82rem;color:#555;line-height:1.55;margin:0">
+          Price forecasts are ML estimates based on historical trends. Actual mandi prices depend
+          on weather, national supply/demand, export policy, and many other factors.
+          Always check your local APMC (agmarknet.gov.in) for real-time rates before selling.
+        </p>
+      </div>
+    </div>
+
+  </div>
+</main>
+
+<script>
+function getPriceForecast() {
+  const btn = document.getElementById('priceBtn');
+  btn.textContent = '⏳ Running XGBoost model…';
+  btn.disabled = true;
+
+  const crop     = document.getElementById('pCrop').value;
+  const district = document.getElementById('pDistrict').value;
+  const season   = document.getElementById('pSeason').value;
+  const area     = parseFloat(document.getElementById('pArea').value) || 5;
+  const year     = parseInt(document.getElementById('pYear').value);
+  const rainfall = parseFloat(document.getElementById('pRainfall').value) || 1150;
+
+  fetch('/price', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({ crop, district, season, area, year, rainfall })
+  })
+  .then(r => r.json())
+  .then(data => {
+    if (data.status === 'ok') {
+      const trendEmoji = data.pct_change >= 8 ? '📈' : data.pct_change <= -5 ? '📉' : '→';
+      document.getElementById('prCropName').textContent = data.icon + ' ' + data.crop;
+      document.getElementById('prBadge').textContent = trendEmoji + ' ' + data.trend_label;
+      document.getElementById('prModelBadge').textContent = '🤖 ' + data.model_type;
+      document.getElementById('prCurrent').textContent = '₹' + data.current_price.toLocaleString('en-IN');
+      document.getElementById('prForecast').textContent = '₹' + data.forecast_price.toLocaleString('en-IN');
+      document.getElementById('prPctChange').textContent = (data.pct_change > 0 ? '+' : '') + data.pct_change + '%';
+      document.getElementById('prConfLow').textContent = '₹' + data.conf_low.toLocaleString('en-IN');
+      document.getElementById('prConfHigh').textContent = '₹' + data.conf_high.toLocaleString('en-IN');
+      document.getElementById('prAcres').textContent = area;
+      document.getElementById('prIncomeCurrent').textContent = '₹' + data.income_current.toLocaleString('en-IN');
+      document.getElementById('prIncomeForecast').textContent = '₹' + data.income_forecast.toLocaleString('en-IN');
+      document.getElementById('prMSP').textContent = data.msp;
+      document.getElementById('prNote').textContent = data.note;
+      document.getElementById('priceResult').style.display = 'block';
+      document.getElementById('priceResult').scrollIntoView({behavior:'smooth'});
+
+      // Draw chart
+      if (data.hist_years && data.hist_prices) {
+        const connectorX = [data.hist_years[data.hist_years.length - 1], data.fc_years[0]];
+        const connectorY = [data.hist_prices[data.hist_prices.length - 1], data.fc_prices[0]];
+
+        // Confidence band trace
+        const bandX = [...data.fc_years, ...data.fc_years.slice().reverse()];
+        const bandY = [
+          ...data.fc_prices.map((p, i) => {
+            const band = Math.min(0.07 + i * 0.055, 0.28);
+            return Math.round(p * (1 + band));
+          }),
+          ...data.fc_prices.map((p, i) => {
+            const band = Math.min(0.07 + i * 0.055, 0.28);
+            return Math.round(p * (1 - band));
+          }).reverse()
+        ];
+
+        Plotly.newPlot('priceTrendChart', [
+          {
+            x: data.hist_years, y: data.hist_prices,
+            type: 'scatter', mode: 'lines+markers', name: 'Historical (Actual)',
+            line: { color: '#1B5E20', width: 2.5 },
+            marker: { size: 6, color: '#1B5E20' }
+          },
+          {
+            x: bandX, y: bandY,
+            type: 'scatter', mode: 'none', fill: 'toself',
+            fillcolor: 'rgba(249,168,37,0.15)', name: 'Confidence Band',
+            showlegend: true, hoverinfo: 'skip'
+          },
+          {
+            x: connectorX, y: connectorY,
+            type: 'scatter', mode: 'lines', name: '',
+            line: { color: '#F9A825', width: 1.5, dash: 'dot' },
+            showlegend: false, hoverinfo: 'skip'
+          },
+          {
+            x: data.fc_years, y: data.fc_prices,
+            type: 'scatter', mode: 'lines+markers', name: 'XGBoost Forecast',
+            line: { color: '#F9A825', width: 2.5, dash: 'dot' },
+            marker: { size: 8, color: '#F9A825', symbol: 'star' }
+          },
+          {
+            x: [data.target_year], y: [data.forecast_price],
+            type: 'scatter', mode: 'markers', name: 'Your Year',
+            marker: { size: 14, color: '#E53935', symbol: 'diamond', line:{color:'#fff',width:2} }
+          }
+        ], {
+          margin: {t:10,l:60,r:20,b:40},
+          paper_bgcolor: 'transparent', plot_bgcolor: '#F7F5F0',
+          xaxis: { gridcolor: '#E0E0E0', zeroline: false, tickformat: 'd' },
+          yaxis: { title: '₹/qtl', gridcolor: '#E0E0E0', tickformat: ',.0f' },
+          legend: { orientation: 'h', y: -0.28, font: {size:10} },
+          font: { family: 'DM Sans, sans-serif', size: 11 },
+          shapes: [{
+            type: 'line', x0: 2024, x1: 2024, y0: 0, y1: 1,
+            xref: 'x', yref: 'paper',
+            line: { color: '#9E9E9E', width: 1, dash: 'dash' }
+          }],
+          annotations: [{
+            x: 2024, y: 1, xref: 'x', yref: 'paper',
+            text: '← Actual | Forecast →', showarrow: false,
+            font: {size: 10, color: '#9E9E9E'}, xanchor: 'left', yanchor: 'top'
+          }]
+        }, { responsive: true });
+      }
+    } else {
+      alert('Could not get forecast: ' + (data.error || 'Unknown error'));
+    }
+    btn.textContent = '📊 Predict Mandi Price (XGBoost)';
+    btn.disabled = false;
+  })
+  .catch(err => {
+    console.error(err);
+    btn.textContent = 'Error — try again';
+    btn.disabled = false;
+  });
+}
+</script>
+{% endblock %}

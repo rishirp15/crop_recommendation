@@ -1,0 +1,173 @@
+{% extends "base.html" %}
+{% block title %}Home — MahaCrop{% endblock %}
+{% block content %}
+
+<main class="dashboard">
+
+  <!-- Left main column -->
+  <div class="dash-main">
+
+    <div class="dash-greeting">
+      <h1 class="greeting-title">Welcome to MahaCrop 🌿</h1>
+      <p class="greeting-sub">Smart crop guidance for Maharashtra farmers · <strong>{{ stats.get('records', '1,603') }}</strong> district-crop records across all 35 districts</p>
+    </div>
+
+    <!-- Top action cards -->
+    <div class="metrics-row">
+      <a href="/predict" class="metric-card metric-primary" style="text-decoration:none;cursor:pointer">
+        <div class="metric-label">🌱 Find the Right Crop</div>
+        <div class="metric-value" style="font-size:1.4rem;margin:0.5rem 0">Which crop should I grow?</div>
+        <div class="metric-sub">Enter your soil & weather info to get a personalized crop suggestion for your field</div>
+        <div style="margin-top:.75rem;font-size:.82rem;opacity:.8">{{ stats.get('districts', 35) }} districts covered →</div>
+      </a>
+
+      <a href="/fertilizer" class="metric-card metric-weather" style="text-decoration:none;cursor:pointer">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start">
+          <div>
+            <div class="metric-label" style="color:inherit">🧪 Fertilizer Advisor</div>
+            <div style="font-size:1.1rem;font-weight:600;margin:.5rem 0">Which fertilizer to use?</div>
+          </div>
+          <div style="font-size:2rem">🌿</div>
+        </div>
+        <div style="font-size:.85rem;opacity:.85">Get the best fertilizer for your crop and soil type — based on 8,000+ real field records</div>
+        <div style="margin-top:.75rem;font-size:.82rem;opacity:.8">5 soil types · 11 crops →</div>
+      </a>
+    </div>
+
+    <!-- New price card -->
+    <div style="margin-bottom:1.5rem">
+      <a href="/price" class="metric-card" style="background:linear-gradient(135deg,#1565C0,#0277BD);color:#fff;text-decoration:none;display:block;padding:1.25rem 1.5rem;border-radius:14px">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div>
+            <div style="font-size:.75rem;font-weight:600;letter-spacing:.08em;opacity:.8">NEW FEATURE</div>
+            <div style="font-size:1.2rem;font-weight:700;margin:.4rem 0">💰 Crop Prices & Market Forecast</div>
+            <div style="font-size:.85rem;opacity:.85">Check today's market price for your crop and see what it might be worth next season</div>
+          </div>
+          <div style="font-size:2.5rem;margin-left:1rem">📈</div>
+        </div>
+      </a>
+    </div>
+
+    <!-- District overview -->
+    <div class="section-header">
+      <h2 class="section-title">Top Crops by District</h2>
+      <a href="/district" class="view-all-link">See All Districts →</a>
+    </div>
+
+    <div class="soil-table-wrap">
+      <table class="soil-table">
+        <thead>
+          <tr>
+            <th>DISTRICT</th>
+            <th>BEST CROP</th>
+            <th>HOW SUITABLE</th>
+            <th>STATUS</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in stats.get('district_preview', [
+            {'district':'Pune','crop':'Grapes','pct':82.1,'status':'Highly Suitable'},
+            {'district':'Nashik','crop':'Onion','pct':78.4,'status':'Highly Suitable'},
+            {'district':'Kolhapur','crop':'Sugarcane','pct':88.2,'status':'Highly Suitable'},
+            {'district':'Nagpur','crop':'Cotton(lint)','pct':75.3,'status':'Moderately Suitable'},
+            {'district':'Solapur','crop':'Jowar','pct':71.0,'status':'Moderately Suitable'},
+          ]) %}
+          <tr>
+            <td class="td-district">{{ row.district }}</td>
+            <td>{{ row.crop }}</td>
+            <td>
+              <div class="td-pct-wrap">
+                <div class="td-pct-bar" style="width:{{ row.pct }}%"></div>
+                <span>{{ "%.1f"|format(row.pct) }}%</span>
+              </div>
+            </td>
+            <td>
+              {% if row.status == 'Highly Suitable' %}
+                <span class="status-pill status-optimal">EXCELLENT</span>
+              {% elif row.status == 'Moderately Suitable' %}
+                <span class="status-pill status-moderate">GOOD</span>
+              {% else %}
+                <span class="status-pill status-action">CHECK</span>
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Active Recommendations -->
+    <div class="section-header" style="margin-top:2.5rem">
+      <h2 class="section-title">Tips for This Season</h2>
+    </div>
+
+    <div class="recs-list">
+      {% for rec in stats.get('top_recs', [
+        {'icon':'💧','title':'Irrigation Tip: Kharif Season','desc':'Sugarcane and Cotton in Vidarbha need careful watering during peak growth months.','action':'Check Crop','href':'/predict'},
+        {'icon':'🧪','title':'Soil Check Recommended','desc':'Districts in Marathwada may have pH issues. Get a soil test before Rabi season sowing.','action':'Check Fertilizer','href':'/fertilizer'},
+        {'icon':'💰','title':'Market Prices Are Up','desc':'Cotton and Soybean prices have been trending upward. Check the price forecast before deciding your crop.','action':'See Prices','href':'/price'},
+      ]) %}
+      <div class="rec-card">
+        <div class="rec-icon-wrap">{{ rec.icon }}</div>
+        <div class="rec-body">
+          <div class="rec-title">{{ rec.title }}</div>
+          <div class="rec-desc">{{ rec.desc }}</div>
+          <div class="rec-actions">
+            <a href="{{ rec.href }}" class="btn-sm btn-dark">{{ rec.action }}</a>
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+
+  </div><!-- /dash-main -->
+
+  <!-- Right sidebar -->
+  <aside class="dash-sidebar">
+
+    <div class="sidebar-section">
+      <div class="sidebar-header">
+        <span>Quick District Lookup</span>
+        <a href="/district" class="sidebar-plus">+</a>
+      </div>
+      {% for d in ['Pune','Nashik','Nagpur','Kolhapur','Amravati'] %}
+      <a href="/district?name={{ d }}" class="field-item">
+        <div class="field-thumb">🌾</div>
+        <div class="field-info">
+          <div class="field-name">{{ d }}</div>
+          <div class="field-sub">See best crops →</div>
+        </div>
+        <div class="field-dot {% if loop.index < 4 %}dot-green{% else %}dot-orange{% endif %}"></div>
+      </a>
+      {% endfor %}
+    </div>
+
+    <div class="sidebar-section">
+      <div class="sidebar-header"><span>QUICK RECOMMENDATION</span></div>
+      <p class="sidebar-desc">Select your district and season to quickly see the best crops historically grown there.</p>
+      <select class="sidebar-select" id="quickDistrict">
+        {% for d in ['Pune','Nashik','Nagpur','Kolhapur','Amravati','Solapur','Aurangabad'] %}
+        <option>{{ d }}</option>
+        {% endfor %}
+      </select>
+      <select class="sidebar-select" id="quickSeason" style="margin-top:.5rem">
+        <option>Kharif</option><option>Rabi</option><option>Summer</option><option>Whole Year</option>
+      </select>
+      <a href="/predict" class="btn-sm btn-dark" style="margin-top:.75rem;display:block;text-align:center">Get Recommendation →</a>
+    </div>
+
+    <div class="sidebar-section" style="background:#E8F5E9;border-radius:10px;padding:1rem">
+      <div class="sidebar-header" style="color:#1B5E20"><span>📱 NEED HELP?</span></div>
+      <p style="font-size:.82rem;color:#2E7D32;line-height:1.5">
+        Contact your nearest <strong>Krishi Vigyan Kendra (KVK)</strong> for free soil testing and farm advice.
+      </p>
+      <p style="font-size:.78rem;color:#388E3C;margin-top:.5rem">
+        Kisan Call Centre: <strong>1800-180-1551</strong> (Free)
+      </p>
+    </div>
+
+  </aside>
+
+</main>
+
+{% endblock %}

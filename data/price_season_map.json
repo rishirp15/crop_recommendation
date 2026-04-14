@@ -1,0 +1,19 @@
+{
+  "Rice": "Kharif",
+  "Wheat": "Rabi",
+  "Cotton": "Kharif",
+  "Soyabean": "Kharif",
+  "Sugarcane": "Annual",
+  "Jowar": "Kharif",
+  "Bajra": "Kharif",
+  "Tur/Arhar": "Kharif",
+  "Gram/Chana": "Rabi",
+  "Groundnut": "Kharif",
+  "Sunflower": "Kharif",
+  "Onion": "Rabi",
+  "Banana": "Annual",
+  "Tomato": "Kharif",
+  "Grapes": "Annual",
+  "Pomegranate": "Annual",
+  "Orange": "Annual"
+}

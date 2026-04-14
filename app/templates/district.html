@@ -1,0 +1,159 @@
+{% extends "base.html" %}
+{% block title %}My District — MahaCrop{% endblock %}
+{% block content %}
+<main class="inner-page">
+
+  <div class="inner-header">
+    <div>
+      <h1 class="inner-title">🗺️ My District</h1>
+      <p class="inner-sub">See which crops have historically grown best in your district — based on 26 years of real Maharashtra farming data</p>
+    </div>
+    <a href="/predict" class="btn-outline-dark">Get Crop Recommendation →</a>
+  </div>
+
+  <!-- District selector -->
+  <div class="district-selector-bar">
+    <label class="ds-label">Choose Your District</label>
+    <select class="ds-select" onchange="window.location='/district?name='+this.value">
+      {% for d in districts %}
+      <option value="{{ d }}" {% if d==district %}selected{% endif %}>{{ d }}</option>
+      {% endfor %}
+    </select>
+    <div class="ds-region">{{ district }} — Maharashtra</div>
+  </div>
+
+  <!-- Summary cards -->
+  {% if summary %}
+  <div class="dist-summary">
+    <div class="ds-card">
+      <div class="ds-val">{{ summary.best_crop }}</div>
+      <div class="ds-lbl">Best Crop Overall</div>
+    </div>
+    <div class="ds-card">
+      <div class="ds-val">{{ summary.best_score }}%</div>
+      <div class="ds-lbl">How Well It Grows</div>
+    </div>
+    <div class="ds-card">
+      <div class="ds-val">{{ "%.1f"|format(summary.avg_yield) }} t/acre</div>
+      <div class="ds-lbl">Average Harvest</div>
+    </div>
+    <div class="ds-card">
+      <div class="ds-val">{{ summary.crop_count }}</div>
+      <div class="ds-lbl">Crops Tracked</div>
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- Season tabs + chart -->
+  <div class="card chart-card">
+    <div class="chart-header">
+      <div class="rc-title">Best Crops by Season — {{ district }}</div>
+      <div class="season-tabs">
+        {% for s in seasons %}
+        <button class="stab {% if loop.first %}stab-active{% endif %}"
+                onclick="showSeason('{{ s }}', this)">{{ s }}</button>
+        {% endfor %}
+      </div>
+    </div>
+    <p style="font-size:.82rem;color:#888;padding:.5rem 0 .25rem 0">
+      The bar length shows how consistently this crop has grown well in {{ district }} over the past 26 years. Longer = more reliable.
+    </p>
+    {% for s in seasons %}
+    <div class="season-panel" id="sp-{{ s }}" {% if not loop.first %}style="display:none"{% endif %}>
+      <div id="chart-{{ s }}" style="height:380px"></div>
+    </div>
+    {% endfor %}
+  </div>
+
+  <!-- Data table -->
+  <div class="card" style="margin-top:1.5rem">
+    <div class="rc-title" style="margin-bottom:1rem">Full Crop List for {{ district }}</div>
+    <table class="rt-table">
+      <thead><tr><th>CROP</th><th>SEASON</th><th>HOW RELIABLE</th><th>TYPICAL HARVEST</th><th>RECOMMENDATION</th></tr></thead>
+      <tbody id="districtTableBody"></tbody>
+    </table>
+    <p style="font-size:.78rem;color:#999;margin-top:.75rem">
+      Data from Maharashtra APY records (1997–2022). "How reliable" means how often this crop gave good results in this district over the years.
+    </p>
+  </div>
+
+  <!-- Quick links -->
+  <div class="card" style="margin-top:1.25rem;padding:1.25rem 1.5rem">
+    <div style="display:flex;gap:1.5rem;flex-wrap:wrap;align-items:center">
+      <div>
+        <strong>Want to grow one of these crops?</strong>
+        <div style="font-size:.85rem;color:#666;margin-top:.25rem">Get a detailed recommendation based on your exact soil and weather conditions.</div>
+      </div>
+      <div style="display:flex;gap:.75rem;flex-wrap:wrap">
+        <a href="/predict" class="btn-sm btn-dark">Find Best Crop for My Field →</a>
+        <a href="/price" class="btn-sm btn-dark" style="background:#1565C0">Check Market Prices →</a>
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<script>
+const chartData = {{ chart_data | safe }};
+
+function renderChart(season) {
+  const data = chartData[season] || [];
+  if (!data.length) {
+    document.getElementById('chart-'+season).innerHTML = '<p class="empty-note" style="padding:3rem;text-align:center">No crop data available for this season in this district.</p>';
+    return;
+  }
+  const crops  = data.map(d => d.Crop);
+  const scores = data.map(d => d.Suitability_Pct);
+  const colors = scores.map(s => s >= 75 ? '#1B5E20' : s >= 60 ? '#66BB6A' : '#F9A825');
+
+  Plotly.newPlot('chart-'+season, [{
+    type: 'bar', x: scores, y: crops, orientation: 'h',
+    marker: { color: colors },
+    text: scores.map(s => s.toFixed(1) + '%'), textposition: 'outside',
+    hovertemplate: '%{y}<br>Reliability score: %{x:.1f}%<extra></extra>'
+  }], {
+    margin: { t: 10, l: 180, r: 90, b: 50 },
+    paper_bgcolor: 'transparent', plot_bgcolor: '#F7F5F0',
+    xaxis: { title: 'Reliability Score (%)', range: [0, 115], gridcolor: '#E8F5E9', tickfont: { size: 11 } },
+    yaxis: { autorange: 'reversed', tickfont: { size: 11 } },
+    font: { family: 'DM Sans, sans-serif' }
+  }, { responsive: true });
+}
+
+function showSeason(season, btn) {
+  document.querySelectorAll('.season-panel').forEach(p => p.style.display = 'none');
+  document.querySelectorAll('.stab').forEach(b => b.classList.remove('stab-active'));
+  document.getElementById('sp-'+season).style.display = 'block';
+  btn.classList.add('stab-active');
+  renderChart(season);
+  buildTable(season);
+}
+
+function buildTable(season) {
+  const tbody = document.getElementById('districtTableBody');
+  const data = chartData[season] || [];
+  tbody.innerHTML = data.map((r, i) => `
+    <tr>
+      <td><strong>${r.Crop}</strong></td>
+      <td>${season}</td>
+      <td>
+        <div style="display:flex;align-items:center;gap:.5rem">
+          <div style="width:80px;height:6px;background:#E8F5E9;border-radius:4px">
+            <div style="width:${r.Suitability_Pct}%;height:100%;background:#1B5E20;border-radius:4px"></div>
+          </div>
+          <span>${r.Suitability_Pct.toFixed(1)}%</span>
+        </div>
+      </td>
+      <td>${(r.Avg_Yield || 0).toFixed(2)} t/acre</td>
+      <td><span class="pill ${r.Recommendation === 'Highly Suitable' ? 'pill-green' : r.Recommendation === 'Moderately Suitable' ? 'pill-yellow' : 'pill-orange'}">
+        ${r.Recommendation === 'Highly Suitable' ? 'EXCELLENT' : r.Recommendation === 'Moderately Suitable' ? 'GOOD' : 'RISKY'}
+      </span></td>
+    </tr>
+  `).join('');
+}
+
+// Init
+renderChart('{{ seasons[0] }}');
+buildTable('{{ seasons[0] }}');
+</script>
+{% endblock %}

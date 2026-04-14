@@ -1,0 +1,192 @@
+{% extends "base.html" %}
+{% block title %}Your Crop Recommendations — MahaCrop{% endblock %}
+{% block content %}
+<main class="inner-page">
+
+  <div class="inner-header">
+    <div>
+      <h1 class="inner-title">🎯 Your Crop Recommendations</h1>
+      <p class="inner-sub">Results for <strong>{{ district }}</strong> — <strong>{{ season }}</strong> season</p>
+    </div>
+    <a href="/predict" class="btn-outline-dark">← Try Again</a>
+  </div>
+
+  <!-- Best crop banner -->
+  {% if best_crop %}
+  <div class="best-banner">
+    <div class="bb-left">
+      <div class="bb-emoji">{{ best_crop_tip.icon }}</div>
+      <div>
+        <div class="bb-label">⭐ TOP RECOMMENDED CROP FOR YOUR FIELD</div>
+        <div class="bb-crop">{{ best_crop }}</div>
+        <div class="bb-meta">
+          💧 Water Need: {{ best_crop_tip.water }} &nbsp;·&nbsp;
+          💰 Govt. Support Price: {{ best_crop_tip.msp }} &nbsp;·&nbsp;
+          📅 Best Season: {{ best_crop_tip.season }}
+        </div>
+      </div>
+    </div>
+    <div class="bb-right">
+      <div class="bb-tip">{{ best_crop_tip.tip }}</div>
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- Dual results -->
+  <div class="results-dual">
+
+    <!-- Blended Recommendations (Model1 × Model2) -->
+    <div class="card result-card">
+      <div class="rc-header">
+        <div>
+          <div class="rc-title">🤖 Blended AI Recommendation</div>
+          <div class="rc-sub">
+            Final Score = <strong>0.6 × Soil/Weather ML</strong> + <strong>0.4 × District History</strong>
+          </div>
+        </div>
+        <span class="rc-badge">Smart Blend</span>
+      </div>
+
+      {% for r in top3 %}
+      <div class="ml-rec {% if loop.first %}ml-rec-top{% endif %}">
+        <div class="ml-rank {{ 'rank-gold' if loop.first else 'rank-silver' if loop.index==2 else 'rank-bronze' }}">{{ loop.index }}</div>
+        <div class="ml-info">
+          <div class="ml-name">{{ r.icon }} {{ r.crop }}
+            {% if r.source == 'both' %}
+              <span style="font-size:.68rem;background:#E8F5E9;color:#2E7D32;border-radius:4px;padding:1px 6px;margin-left:4px;vertical-align:middle">✓ Both Models</span>
+            {% else %}
+              <span style="font-size:.68rem;background:#FFF8E1;color:#F57F17;border-radius:4px;padding:1px 6px;margin-left:4px;vertical-align:middle">Soil/Weather Only</span>
+            {% endif %}
+          </div>
+          <div class="ml-detail">{{ r.tip }}</div>
+          <!-- Score breakdown -->
+          <div style="display:flex;gap:1rem;margin-top:.35rem;font-size:.75rem;color:#777">
+            <span>🧪 Soil/Weather: <strong>{{ r.confidence }}%</strong></span>
+            {% if r.m2_score is not none %}
+            <span>🗺️ District History: <strong>{{ r.m2_score }}%</strong></span>
+            {% else %}
+            <span style="color:#bbb">🗺️ No district data</span>
+            {% endif %}
+          </div>
+        </div>
+        <div class="ml-conf-col">
+          <div class="conf-track">
+            <div class="conf-fill" style="width:{{ [r.final_score, 100]|min }}%"></div>
+          </div>
+          <div class="conf-num">{{ r.final_score }}% blended</div>
+        </div>
+      </div>
+      {% else %}
+      <div class="empty-note">Models not loaded. Run train_all_models.py first.</div>
+      {% endfor %}
+    </div>
+
+    <!-- District suitability -->
+    <div class="card result-card">
+      <div class="rc-header">
+        <div>
+          <div class="rc-title">🗺️ Crops That Have Grown Well in {{ district }}</div>
+          <div class="rc-sub">Based on 26 years of real farming data from your district ({{ season }} season)</div>
+        </div>
+        <span class="rc-badge rc-badge-earth">{{ district }}</span>
+      </div>
+      <table class="rt-table">
+        <colgroup>
+          <col style="width:36px">
+          <col style="width:28%">
+          <col style="width:34%">
+          <col style="width:20%">
+          <col style="width:18%">
+        </colgroup>
+        <thead><tr><th>#</th><th>CROP</th><th>HOW SUITABLE</th><th>TYPICAL HARVEST</th><th>STATUS</th></tr></thead>
+        <tbody>
+        {% for r in district_recs %}
+        <tr>
+          <td class="rt-num">{{ loop.index }}</td>
+          <td class="rt-crop"><strong>{{ r.icon }} {{ r.Crop }}</strong></td>
+          <td class="rt-suit">
+            <div class="suit-track"><div class="suit-fill" style="width:{{ r.Suitability_Pct }}%"></div></div>
+            <span>{{ "%.1f"|format(r.Suitability_Pct) }}%</span>
+          </td>
+          <td>{{ "%.2f"|format(r.Avg_Yield) }} tonnes/acre</td>
+          <td>
+            {% if r.Recommendation == 'Highly Suitable' %}<span class="pill pill-green">EXCELLENT</span>
+            {% elif r.Recommendation == 'Moderately Suitable' %}<span class="pill pill-yellow">GOOD</span>
+            {% else %}<span class="pill pill-orange">RISKY</span>{% endif %}
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="5" class="empty-note">No data found for {{ district }} — {{ season }}</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+  </div>
+
+  <!-- Quick links after results -->
+  <div class="card" style="margin-top:1.5rem;padding:1.25rem 1.5rem">
+    <div style="display:flex;gap:1rem;flex-wrap:wrap;align-items:center">
+      <div style="flex:1;min-width:200px">
+        <div style="font-weight:600;margin-bottom:.3rem">🧪 What fertilizer should I use?</div>
+        <div style="font-size:.85rem;color:#666">Get the right fertilizer recommendation for your selected crop and soil.</div>
+      </div>
+      <a href="/fertilizer" class="btn-sm btn-dark">Fertilizer Advisor →</a>
+
+      <div style="flex:1;min-width:200px;margin-left:1rem">
+        <div style="font-weight:600;margin-bottom:.3rem">💰 What price will I get in the market?</div>
+        <div style="font-size:.85rem;color:#666">Check current market prices and see price forecasts for the coming months.</div>
+      </div>
+      <a href="/price" class="btn-sm btn-dark">Check Prices →</a>
+    </div>
+  </div>
+
+  <!-- Input Summary -->
+  <div class="results-footer">
+    <div class="card input-summary">
+      <div class="rc-title" style="margin-bottom:.75rem">📋 What You Entered</div>
+      <div class="input-grid">
+        <div class="ig-item"><span class="ig-key">DISTRICT</span><span class="ig-val">{{ inputs['District'] }}</span></div>
+        <div class="ig-item"><span class="ig-key">SEASON</span><span class="ig-val">{{ inputs['Season'] }}</span></div>
+        <div class="ig-item"><span class="ig-key">NITROGEN</span><span class="ig-val">{{ inputs['N (kg/ha)'] }}</span></div>
+        <div class="ig-item"><span class="ig-key">PHOSPHORUS</span><span class="ig-val">{{ inputs['P (kg/ha)'] }}</span></div>
+        <div class="ig-item"><span class="ig-key">POTASSIUM</span><span class="ig-val">{{ inputs['K (kg/ha)'] }}</span></div>
+        <div class="ig-item"><span class="ig-key">SOIL pH</span><span class="ig-val">{{ inputs['pH'] }}</span></div>
+        <div class="ig-item"><span class="ig-key">TEMPERATURE</span><span class="ig-val">{{ inputs['Temperature (°C)'] }} °C</span></div>
+        <div class="ig-item"><span class="ig-key">HUMIDITY</span><span class="ig-val">{{ inputs['Humidity (%)'] }}%</span></div>
+        <div class="ig-item"><span class="ig-key">RAINFALL</span><span class="ig-val">{{ inputs['Rainfall (mm)'] }} mm/yr</span></div>
+      </div>
+    </div>
+    <div class="download-area">
+      <p>Save your complete recommendations as a PDF to share with your family or agriculture officer</p>
+      <button onclick="downloadReport()" class="btn-outline-dark btn-lg">📥 Save as PDF Report</button>
+    </div>
+  </div>
+
+</main>
+
+<script>
+function downloadReport() {
+  const btn = event.target;
+  btn.textContent = '⏳ Generating…';
+  btn.disabled = true;
+  const payload = {
+    district: "{{ district }}", season: "{{ season }}",
+    top3: {{ top3|tojson }},
+    district_recs: {{ district_recs|tojson }},
+    inputs: {{ inputs|tojson }}
+  };
+  fetch('/report', {
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify(payload)
+  }).then(r=>r.blob()).then(blob=>{
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'mahacrop_report.pdf';
+    a.click();
+    btn.textContent = '📥 Save as PDF Report';
+    btn.disabled = false;
+  }).catch(()=>{btn.textContent='Error — try again';btn.disabled=false;});
+}
+</script>
+{% endblock %}

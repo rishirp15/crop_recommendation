@@ -1,0 +1,121 @@
+{% extends "base.html" %}
+{% block title %}About MahaCrop{% endblock %}
+{% block content %}
+<main class="inner-page">
+
+  <div class="inner-header">
+    <div>
+      <h1 class="inner-title">About MahaCrop</h1>
+      <p class="inner-sub">Smart crop guidance for Maharashtra farmers — powered by real agricultural data and AI.</p>
+    </div>
+  </div>
+
+  <div class="about-grid">
+
+    <!-- How the AI works -->
+    <div class="card about-card">
+      <div class="rc-title">🤖 How Our AI Works</div>
+      <p style="font-size:.88rem;color:#555;line-height:1.6;margin-bottom:1.25rem">
+        MahaCrop uses three AI models that were trained on thousands of real farm records from India.
+        Each model looks at your soil and weather data and votes on the best crop — like three experts giving their opinion.
+        The final recommendation is the combined decision of all three.
+      </p>
+      <div class="about-model-row">
+        <div class="amr-item">
+          <div class="amr-name">Model A</div>
+          <div class="amr-val">{{ model_info.rf_acc or '~98' }}%</div>
+          <div class="amr-lbl">Accuracy</div>
+        </div>
+        <div class="amr-item">
+          <div class="amr-name">Model B</div>
+          <div class="amr-val">{{ model_info.xgb_acc or '~99' }}%</div>
+          <div class="amr-lbl">Accuracy</div>
+        </div>
+        <div class="amr-item">
+          <div class="amr-name">Model C</div>
+          <div class="amr-val">{{ model_info.ada_acc or '~91' }}%</div>
+          <div class="amr-lbl">Accuracy</div>
+        </div>
+        <div class="amr-item amr-best">
+          <div class="amr-name">Combined</div>
+          <div class="amr-val">{{ model_info.ensemble_acc or '~99' }}%</div>
+          <div class="amr-lbl">Final Accuracy</div>
+        </div>
+      </div>
+      <div style="margin-top:1rem;padding:.85rem;background:#F0F7F0;border-radius:8px;font-size:.82rem;color:#2E7D32;line-height:1.5">
+        ✅ The AI was tested against real crop data it had never seen before — and got the right answer 99% of the time.
+      </div>
+    </div>
+
+    <!-- Data behind the app -->
+    <div class="card about-card">
+      <div class="rc-title">📊 Data Behind the App</div>
+      <div class="data-source-list">
+        <div class="dsl-item">
+          <div class="dsl-dot dsl-green"></div>
+          <div>
+            <div class="dsl-name">26 Years of Maharashtra Crop Data</div>
+            <div class="dsl-desc">1,603 district-crop records · All 35 districts · 4 seasons · 33 crops · sourced from Maharashtra APY records (1997–2022)</div>
+          </div>
+        </div>
+        <div class="dsl-item">
+          <div class="dsl-dot dsl-green"></div>
+          <div>
+            <div class="dsl-name">Soil & Crop Training Dataset</div>
+            <div class="dsl-desc">2,200 real soil samples from across India · 7 soil/weather parameters · 22 crop types</div>
+          </div>
+        </div>
+        <div class="dsl-item">
+          <div class="dsl-dot dsl-blue"></div>
+          <div>
+            <div class="dsl-name">India Crop Yield Records</div>
+            <div class="dsl-desc">~20,000 state-level records from 1997–2015 — used for price trends and yield forecasting</div>
+          </div>
+        </div>
+        <div class="dsl-item">
+          <div class="dsl-dot dsl-orange"></div>
+          <div>
+            <div class="dsl-name">Fertilizer Field Records</div>
+            <div class="dsl-desc">8,000+ real field measurements · 5 soil types · 11 crop types — used to train the fertilizer advisor</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Government schemes -->
+    <div class="card about-card">
+      <div class="rc-title">🏛️ Government Schemes for Farmers</div>
+      {% for s in schemes %}
+      <div class="scheme-item-full">
+        <div class="sif-name">{{ s.name }}</div>
+        <div class="sif-desc">{{ s.desc }}</div>
+      </div>
+      {% endfor %}
+    </div>
+
+    <!-- What each feature does -->
+    <div class="card about-card">
+      <div class="rc-title">🌿 What MahaCrop Offers</div>
+      <div class="stat-list">
+        <div class="sl-row"><span>🌱 Best Crop Finder</span><strong>AI-powered</strong></div>
+        <div class="sl-row"><span>🧪 Fertilizer Advisor</span><strong>8,000+ records</strong></div>
+        <div class="sl-row"><span>💰 Crop Price Forecast</span><strong>Historical trends</strong></div>
+        <div class="sl-row"><span>🗺️ District Explorer</span><strong>All 35 districts</strong></div>
+        <div class="sl-row"><span>📅 Seasons Covered</span><strong>Kharif, Rabi, Summer, Whole Year</strong></div>
+        <div class="sl-row"><span>📈 Years of Data</span><strong>1997 – 2022</strong></div>
+        <div class="sl-row"><span>📋 Crops Tracked</span><strong>33 crop types</strong></div>
+        <div class="sl-row"><span>🆓 Cost to Use</span><strong>Free</strong></div>
+      </div>
+
+      <div style="margin-top:1.25rem;padding:1rem;background:#E8F5E9;border-radius:10px">
+        <div style="font-weight:600;color:#1B5E20;margin-bottom:.4rem">📞 Need More Help?</div>
+        <p style="font-size:.82rem;color:#2E7D32;margin:0;line-height:1.5">
+          Kisan Call Centre (free): <strong>1800-180-1551</strong><br>
+          Your nearest <strong>KVK (Krishi Vigyan Kendra)</strong> offers free soil testing and farm advice.
+        </p>
+      </div>
+    </div>
+
+  </div>
+</main>
+{% endblock %}

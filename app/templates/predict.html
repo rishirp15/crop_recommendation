@@ -1,0 +1,167 @@
+<!-- ==================== predict.html ==================== -->
+{% extends "base.html" %}
+{% block title %}Which Crop Should I Grow? — MahaCrop{% endblock %}
+{% block content %}
+<main class="inner-page">
+
+  <div class="inner-header">
+    <div>
+      <h1 class="inner-title">🌱 Which Crop Should I Grow?</h1>
+      <p class="inner-sub">Tell us about your field and we'll suggest the best crops for your location and soil.</p>
+    </div>
+    <a href="/district" class="btn-outline-dark">Explore My District →</a>
+  </div>
+
+  {% if error %}
+  <div class="alert-bar alert-error">⚠ {{ error }}</div>
+  {% endif %}
+
+  <div class="predict-layout">
+    <!-- Form -->
+    <div class="predict-form-wrap">
+      <div class="card">
+        <div class="card-section-label">📍 WHERE IS YOUR FARM?</div>
+        <form method="POST" action="/predict" id="predictForm">
+          <div class="form-row-2">
+            <div class="form-group">
+              <label>Your District</label>
+              <select name="district" required>
+                {% for d in districts %}
+                <option value="{{ d }}">{{ d }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Farming Season</label>
+              <select name="season" required>
+                {% for s in seasons %}
+                <option value="{{ s }}">{{ s }}</option>
+                {% endfor %}
+              </select>
+            </div>
+          </div>
+
+          <div class="card-section-label" style="margin-top:1.5rem">🌱 SOIL NUTRIENTS</div>
+          <p style="font-size:.85rem;color:#666;margin-bottom:1rem">If you have a soil test report, enter the values. Otherwise, leave the defaults — they work for most Maharashtra fields.</p>
+          <div class="form-row-3">
+            <div class="form-group">
+              <label>Nitrogen in Soil</label>
+              <div class="slider-wrap">
+                <input type="range" name="N" min="0" max="150" value="80" oninput="sv(this,'nv')">
+                <span class="sv" id="nv">80</span>
+              </div>
+              <div class="form-hint">Low: 0–50 · Good: 50–100 · High: 100+</div>
+            </div>
+            <div class="form-group">
+              <label>Phosphorus in Soil</label>
+              <div class="slider-wrap">
+                <input type="range" name="P" min="0" max="150" value="60" oninput="sv(this,'pv')">
+                <span class="sv" id="pv">60</span>
+              </div>
+              <div class="form-hint">Low: 0–25 · Good: 25–75 · High: 75+</div>
+            </div>
+            <div class="form-group">
+              <label>Potassium in Soil</label>
+              <div class="slider-wrap">
+                <input type="range" name="K" min="0" max="210" value="80" oninput="sv(this,'kv')">
+                <span class="sv" id="kv">80</span>
+              </div>
+              <div class="form-hint">Low: 0–50 · Good: 50–150 · High: 150+</div>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label>Soil Acidity Level (pH)</label>
+            <div class="ph-wrap">
+              <input type="range" name="ph" min="0" max="14" step="0.1" value="6.5" oninput="sv(this,'phv'); updatePh(this.value)">
+              <div class="ph-track">
+                <span class="ph-acid">Acidic (sour soil)</span>
+                <span class="ph-val" id="phv">6.5</span>
+                <span class="ph-alk">Alkaline (salty soil)</span>
+              </div>
+            </div>
+            <div class="form-hint" style="margin-top:.5rem">Sweet spot for most Maharashtra crops: 6.0 to 7.5</div>
+          </div>
+
+          <div class="card-section-label" style="margin-top:1.5rem">🌦️ WEATHER IN YOUR AREA</div>
+          <div class="form-row-3">
+            <div class="form-group">
+              <label>Average Temperature <span class="unit">°C</span></label>
+              <input type="number" name="temperature" min="0" max="50" step="0.1" value="25" required>
+              <div class="form-hint">Typical daytime temperature</div>
+            </div>
+            <div class="form-group">
+              <label>Humidity / Air Moisture <span class="unit">%</span></label>
+              <input type="number" name="humidity" min="0" max="100" step="0.1" value="65" required>
+              <div class="form-hint">65% is typical for most of Maharashtra</div>
+            </div>
+            <div class="form-group">
+              <label>Yearly Rainfall <span class="unit">mm</span></label>
+              <input type="number" name="rainfall" min="0" max="3000" step="1" value="800" required>
+              <div class="form-hint">Total annual rainfall in your area</div>
+            </div>
+          </div>
+
+          <button type="submit" class="btn-primary-full" id="submitBtn">
+            <span id="submitText">🔍 Find Best Crops for My Farm</span>
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <!-- Guidance panel -->
+    <div class="predict-guide">
+      <div class="card guide-card">
+        <div class="card-section-label">💡 QUICK REFERENCE — MAHARASHTRA SOILS</div>
+        <table class="guide-table">
+          <tr><th>Nutrient</th><th>Low</th><th>Just Right</th><th>High</th></tr>
+          <tr><td>Nitrogen</td><td>&lt;50</td><td>50–100</td><td>&gt;100</td></tr>
+          <tr><td>Phosphorus</td><td>&lt;25</td><td>25–75</td><td>&gt;75</td></tr>
+          <tr><td>Potassium</td><td>&lt;50</td><td>50–150</td><td>&gt;150</td></tr>
+          <tr><td>Soil pH</td><td>&lt;6.0</td><td>6.0–7.5</td><td>&gt;7.5</td></tr>
+        </table>
+
+        <div class="guide-region-block" style="margin-top:1.25rem">
+          <div class="grb-title">🌧️ How Much Rain Does Your Region Get?</div>
+          <div class="grb-row"><span class="grb-zone">Konkan</span><span>2500–3500 mm</span></div>
+          <div class="grb-row"><span class="grb-zone">Western Ghats</span><span>2000–3000 mm</span></div>
+          <div class="grb-row"><span class="grb-zone">Vidarbha</span><span>700–1200 mm</span></div>
+          <div class="grb-row"><span class="grb-zone">Marathwada</span><span>500–800 mm</span></div>
+        </div>
+
+        <div class="guide-model-note" style="margin-top:1.25rem">
+          <strong>🤖 How it works:</strong>
+          <p style="font-size:.82rem;color:#555;margin-top:.4rem;line-height:1.5">
+            Our system checks your soil and weather info using AI trained on thousands of real farm records from India. It then cross-checks with 26 years of real crop data from your district to give the most reliable suggestion.
+          </p>
+        </div>
+
+        <div style="margin-top:1rem;padding:1rem;background:#F0F7F0;border-radius:8px">
+          <div style="font-size:.8rem;font-weight:600;color:#1B5E20;margin-bottom:.5rem">📋 DON'T HAVE A SOIL TEST?</div>
+          <p style="font-size:.8rem;color:#555;line-height:1.5;margin:0">
+            Visit your nearest KVK (Krishi Vigyan Kendra) or Agriculture office for a free soil test.
+            Use the default values for now — they represent average Maharashtra soil conditions.
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<script>
+function sv(el, id) { document.getElementById(id).textContent = el.value; }
+function updatePh(v) {
+  const phv = document.getElementById('phv');
+  const val = parseFloat(v);
+  if (val < 5.5) phv.style.color = '#E65100';
+  else if (val > 8) phv.style.color = '#1565C0';
+  else phv.style.color = '#1B5E20';
+}
+document.getElementById('predictForm').addEventListener('submit', function() {
+  const btn = document.getElementById('submitBtn');
+  document.getElementById('submitText').textContent = '⏳ Analysing your field…';
+  btn.disabled = true;
+});
+</script>
+{% endblock %}

@@ -1,0 +1,170 @@
+{% extends "base.html" %}
+{% block title %}What Fertilizer Should I Use? — MahaCrop{% endblock %}
+{% block content %}
+<main class="inner-page">
+
+  <div class="inner-header">
+    <div>
+      <h1 class="inner-title">🧪 Which Fertilizer Should I Use?</h1>
+      <p class="inner-sub">Tell us about your field conditions and crop — we'll tell you the best fertilizer to apply.</p>
+    </div>
+    <a href="/predict" class="btn-outline-dark">Find Best Crop →</a>
+  </div>
+
+  <div class="fert-layout">
+
+    <div class="fert-form-col">
+      <div class="card">
+        <div class="card-section-label">ENTER YOUR FIELD DETAILS</div>
+
+        <div class="form-row-2">
+          <div class="form-group">
+            <label>Temperature <span class="unit">°C</span></label>
+            <input type="number" id="fTemp" value="28" min="0" max="50">
+            <div class="form-hint">Current daytime temperature</div>
+          </div>
+          <div class="form-group">
+            <label>Air Moisture / Humidity <span class="unit">%</span></label>
+            <input type="number" id="fHumidity" value="65" min="0" max="100">
+            <div class="form-hint">How humid it is (65 = typical)</div>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>How Wet is Your Soil? <span class="unit">%</span></label>
+          <input type="number" id="fMoisture" value="40" min="0" max="100">
+          <div class="form-hint">Estimate how moist your field soil is. 30–50% is typical for most crops before sowing.</div>
+        </div>
+
+        <div class="card-section-label" style="margin-top:1.25rem">🌱 SOIL NUTRIENT LEVELS (NPK)</div>
+        <p style="font-size:.82rem;color:#666;margin-bottom:.75rem">These are the most important inputs for fertilizer selection. Check your soil test report, or use the typical defaults.</p>
+        <div class="form-row-3">
+          <div class="form-group">
+            <label>Nitrogen (N) <span class="unit">kg/ha</span></label>
+            <input type="number" id="fN" value="20" min="0" max="150" step="1">
+            <div class="form-hint">Low: &lt;20 · Medium: 20–50 · High: &gt;50</div>
+          </div>
+          <div class="form-group">
+            <label>Potassium (K) <span class="unit">kg/ha</span></label>
+            <input type="number" id="fK" value="5" min="0" max="100" step="1">
+            <div class="form-hint">Low: &lt;10 · Medium: 10–30 · High: &gt;30</div>
+          </div>
+          <div class="form-group">
+            <label>Phosphorous (P) <span class="unit">kg/ha</span></label>
+            <input type="number" id="fP" value="15" min="0" max="100" step="1">
+            <div class="form-hint">Low: &lt;15 · Medium: 15–35 · High: &gt;35</div>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>Soil Type</label>
+          <select id="fSoil">
+            {% for s in soil_types %}
+            <option>{{ s }}</option>
+            {% endfor %}
+          </select>
+          <div class="form-hint">If unsure, Black soil covers most of Vidarbha & Marathwada; Loamy is common in Pune & Nashik region.</div>
+        </div>
+
+        <div class="form-group">
+          <label>Crop You Are Growing</label>
+          <select id="fCrop">
+            {% for c in crops %}
+            <option>{{ c }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <button class="btn-primary-full" onclick="getFertilizer()" id="fertBtn">
+          🧪 Tell Me Which Fertilizer to Use
+        </button>
+
+        <!-- Result -->
+        <div id="fertResult" class="fert-result" style="display:none">
+          <div class="fr-label">✅ RECOMMENDED FERTILIZER</div>
+          <div class="fr-name" id="fertName"></div>
+          <div class="fr-dosage" id="fertDosage"></div>
+          <div style="margin-top:1rem;padding:.75rem;background:rgba(255,255,255,0.3);border-radius:6px;font-size:.82rem">
+            💡 <strong>Tip:</strong> Always consult your local agriculture officer before applying for the first time on your field.
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="fert-info-col">
+      <div class="card">
+        <div class="card-section-label">WHAT TYPE OF SOIL DO YOU HAVE?</div>
+        <div class="soil-guide-list">
+          <div class="sgl-item">
+            <div class="sgl-name">⬛ Black Soil</div>
+            <div class="sgl-desc">Holds water well. Very common in Vidarbha & Marathwada. Great for Cotton, Jowar, and Soybean.</div>
+          </div>
+          <div class="sgl-item">
+            <div class="sgl-name">🟫 Red Soil</div>
+            <div class="sgl-desc">Drains quickly, needs more fertilizer. Found on Deccan plateau. Good for Groundnut and Millets.</div>
+          </div>
+          <div class="sgl-item">
+            <div class="sgl-name">🟤 Loamy Soil</div>
+            <div class="sgl-desc">Best balanced soil — holds nutrients and water well. Excellent for Wheat, Sugarcane, Vegetables. Common around Pune & Nashik.</div>
+          </div>
+          <div class="sgl-item">
+            <div class="sgl-name">🏜️ Sandy Soil</div>
+            <div class="sgl-desc">Drains fast, dries quickly. Needs more frequent watering. Good for Groundnut, Watermelon, Potato.</div>
+          </div>
+          <div class="sgl-item">
+            <div class="sgl-name">🏔️ Clayey Soil</div>
+            <div class="sgl-desc">Heavy and sticky when wet. Holds lots of water. Good for Paddy (rice) and Sugarcane.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:1.25rem">
+        <div class="card-section-label">💰 CHECK CROP PRICES TOO</div>
+        <p style="font-size:.85rem;color:#555;line-height:1.5">Want to know what price you might get for your crop in the market — and what it may be in future seasons?</p>
+        <a href="/price" class="btn-sm btn-dark" style="display:inline-block;margin-top:.75rem">Check Crop Prices →</a>
+      </div>
+    </div>
+
+  </div>
+</main>
+
+<script>
+function getFertilizer() {
+  const btn = document.getElementById('fertBtn');
+  btn.textContent = '⏳ Checking best fertilizer…';
+  btn.disabled = true;
+
+  fetch('/fertilizer', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({
+      temperature:  document.getElementById('fTemp').value,
+      humidity:     document.getElementById('fHumidity').value,
+      moisture:     document.getElementById('fMoisture').value,
+      nitrogen:     document.getElementById('fN').value,
+      potassium:    document.getElementById('fK').value,
+      phosphorous:  document.getElementById('fP').value,
+      soil_type:    document.getElementById('fSoil').value,
+      crop_type:    document.getElementById('fCrop').value,
+    })
+  })
+  .then(r => r.json())
+  .then(data => {
+    if (data.status === 'ok') {
+      document.getElementById('fertName').textContent = data.fertilizer;
+      document.getElementById('fertDosage').textContent = data.dosage;
+      document.getElementById('fertResult').style.display = 'block';
+      document.getElementById('fertResult').scrollIntoView({behavior:'smooth'});
+    } else {
+      alert('Something went wrong. Please try again.');
+    }
+    btn.textContent = '🧪 Tell Me Which Fertilizer to Use';
+    btn.disabled = false;
+  })
+  .catch(() => {
+    btn.textContent = 'Error — please try again';
+    btn.disabled = false;
+  });
+}
+</script>
+{% endblock %}

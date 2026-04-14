@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}MahaCrop — Maharashtra Crop Intelligence{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <script src="https://cdn.plot.ly/plotly-2.27.0.min.js"></script>
+</head>
+<body>
+
+<nav class="topnav">
+  <a href="/" class="brand">
+    <span class="brand-leaf">🌿</span>
+    <span class="brand-text">MahaCrop</span>
+  </a>
+  <ul class="nav-links">
+    <li><a href="/"           {% if request.path=='/'           %}class="active"{% endif %}>Home</a></li>
+    <li><a href="/predict"    {% if '/predict'    in request.path %}class="active"{% endif %}>Best Crop</a></li>
+    <li><a href="/fertilizer" {% if '/fertilizer' in request.path %}class="active"{% endif %}>Fertilizer</a></li>
+    <li><a href="/price"      {% if '/price'      in request.path %}class="active"{% endif %}>Crop Prices</a></li>
+    <li><a href="/district"   {% if '/district'   in request.path %}class="active"{% endif %}>My District</a></li>
+    <li><a href="/about"      {% if '/about'      in request.path %}class="active"{% endif %}>About</a></li>
+  </ul>
+  <div class="nav-right">
+    <div class="nav-sync">
+      <span class="sync-dot"></span>
+      <span class="sync-text">Maharashtra · Live Data</span>
+    </div>
+    <div class="nav-avatar">R</div>
+  </div>
+</nav>
+
+<div class="page-wrap">
+  {% block content %}{% endblock %}
+</div>
+
+<footer class="site-footer">
+  <div class="footer-inner">
+    <div class="footer-brand">
+      <span class="brand-leaf">🌿</span> MahaCrop
+      <p>Smart crop guidance for all 35 districts of Maharashtra. Built on 26+ years of real agricultural data.</p>
+    </div>
+    <div class="footer-links">
+      <span>APY Dataset (1997–2015)</span>
+      <span>ICAR Research</span>
+      <span>Kaggle Open Data</span>
+    </div>
+    <p class="footer-copy">© 2025 MahaCrop — Maharashtra Agriculture Intelligence. Built for farmers.</p>
+  </div>
+</footer>
+
+<script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>
